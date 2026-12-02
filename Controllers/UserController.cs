@@ -70,13 +70,30 @@ namespace p48_lessons_asp.Controllers
                 PasswordSalt = salt,
                 Role = model.isAdmin ? UserRole.Admin : UserRole.Default
             };
+            var claims = new List<Claim>
+            {
+                new(ClaimTypes.NameIdentifier, user.Login),
+                new(ClaimTypes.Role, user.Role.ToString()),
+            };
+            if (user.FirstName is not null)
+            {
+                claims.Add(new(ClaimTypes.Name, user.FirstName));
+            }
+            if (user.LaststName is not null)
+            {
+                claims.Add(new(ClaimTypes.Surname, user.LaststName));
+            }
             try{
                 await _dataContext.Users.AddAsync(user);
                 await _dataContext.SaveChangesAsync();
+                var accessToken = _tokenService.GenerateAccessToken(claims);
+                var refreshToken = _tokenService.GeenerateRefreshToken();
                 return new ObjectResult(new
                 {
                     StatusCode = 201,
                     Message = "Created",
+                    accessToken,
+                    refreshToken,
                     Data = _mapper.Map<UserDTO>(user)
                 }){StatusCode = 201};
             }
